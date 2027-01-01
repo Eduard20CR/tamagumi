@@ -1,5 +1,5 @@
 name: Technical item
-description: Necessary work the user does not see. Child of an epic.
+description: Necessary work the user does not see.
 labels: ["type:technical"]
 body:
   - type: markdown

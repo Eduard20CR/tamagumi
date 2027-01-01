@@ -1,6 +1,6 @@
 # CLAUDE.md — Tamagumi
 
-A 2D web game where a User watches over a City like a god and talks with its Residents, built to learn AI engineering.
+A 2D web game where the User owns a Café, sells coffee and desserts, and talks with Customers played by an LLM, built to learn AI engineering. Keep everything simple: few issues, short docs.
 
 ## Read first
 
@@ -14,9 +14,10 @@ Everything in the repo is in English: code, docs, commits and pull requests. The
 
 ## How work is organized
 
-- An epic groups stories and technical items. Each story or technical item is split into tasks. A task is one pull request.
+- There are no epics. The backlog is one short, flat list of ideas: an issue starts as a title and a line or two, and gets its details only when it is refined for a sprint.
+- An issue that fits in one pull request is built directly. Only a bigger one is split into tasks, as sub-issues, one pull request each.
 - A sprint is a GitHub milestone. The backlog is every issue with no milestone.
-- Only tasks are coded. Stories and technical items are not built directly.
+- An issue is built only once it has acceptance criteria.
 - Each issue has one `type:*` label. Stories and technical items also have a `size:*` and a `priority:*` label.
   - Size: `S` is 1 or 2 pull requests. `M` is 3 to 5. `L` is more, and is split before it enters a sprint.
   - Priority: `high`, the app is useless without it. `medium`, important, but the app works without it. `low`, nice to have.
@@ -24,7 +25,7 @@ Everything in the repo is in English: code, docs, commits and pull requests. The
 ## Rules
 
 - Never push to `main`. Only the user merges, except what the master merges when the `approver` says `merge`.
-- One task, one branch, one pull request. The branch is `task/<n>`.
+- One task, one branch, one pull request. The branch is `task/<n>`. Here "task" also means an issue built directly, without sub-issues.
 - Do not start a task while an issue that blocks it, or blocks its story or technical item, is not done. An issue is done when it is closed, or when it has sub-issues and all of them are closed.
 - Create issues, or change docs, requirements or ADRs, only when the user asks. New issues use the forms in `.github/ISSUE_TEMPLATE/`.
 - Only the `plan-sprint` skill creates milestones or moves issues in or out of a sprint, and only after the user confirms.
@@ -49,7 +50,7 @@ When the user asks (for example, "refine #12"):
 
 1. Use the `grilling` skill. Ask the user questions until nothing is unclear.
 2. Write the acceptance criteria and what is out of scope in the issue.
-3. Create its tasks as sub-issues, with the task form. One pull request each. Agree with the user the seams to test in each one: the places where tests check what the code does from outside (the `tdd` skill explains them). Set each task's "Depends on" as a GitHub blocked-by link.
+3. If it fits in one pull request, create no sub-issues. If not, create its tasks as sub-issues, with the task form, one pull request each. Either way, agree with the user the seams to test: the places where tests check what the code does from outside (the `tdd` skill explains them). Set each task's "Depends on" as a GitHub blocked-by link.
 4. If it comes out size `L`, propose splitting it.
 
 ## Building a task with the user
@@ -66,11 +67,11 @@ The `coder` agent builds tasks on its own. When the user types `/implement #n` (
 
 The user's decisions that always apply. Each one is an ADR in `docs/adr/`, with one line here that links it. When the user sets a new one, write its ADR and its line in the same pull request.
 
-- The world runs only while the User has the game open: no catch-up, no cron, Turns started by the browser ([ADR-0001](../docs/adr/0001-world-runs-only-while-user-is-present.md))
-- The LLM decides, the code executes: damage, Health, Death, Needs and Affinity changes are applied by code ([ADR-0002](../docs/adr/0002-llm-decides-code-executes.md))
+- The world runs only while the User has the game open: no catch-up, no cron, Customers come only while it is open ([ADR-0001](../docs/adr/0001-world-runs-only-while-user-is-present.md))
+- The LLM decides, the code executes: the Customer decides what to say and buy; code checks the Product and the price, and records the Sale ([ADR-0002](../docs/adr/0002-llm-decides-code-executes.md))
 - Only Liquibase changesets change the database schema; the API never migrates ([ADR-0005](../docs/adr/0005-liquibase-owns-the-database-schema.md))
 - Memories say "the User", never the User's name; the prompt gets the current name ([ADR-0011](../docs/adr/0011-memories-refer-to-the-user-by-role.md))
-- The world is a City of Residents, and the User watches over it from outside like a god, with no character of their own ([ADR-0012](../docs/adr/0012-a-city-of-residents-instead-of-virtual-pets.md))
+- The game is a Café with Customers, drawn with React and Phaser, without Unity ([ADR-0013](../docs/adr/0013-a-cafe-with-customers-instead-of-a-city.md))
 
 ## Code
 
