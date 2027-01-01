@@ -10,13 +10,13 @@ So far the local database, the API skeleton with its status check, its access to
 
 The web's code was written when the City was called the Park: until it is renamed, `features/park/`, its files and its texts still say Park, and this page names them as they are.
 
-Unity, exported to the web, will draw the City inside the React page and replace Phaser. React keeps the login, the pages, the chats and every call to the API. There is no Unity project yet: until there is, the web still has the empty Phaser scene, and [Web structure](#web-structure) describes it as it is.
+Unity, exported to the web, will draw the City inside the React page and replace Phaser. Everything that is the game goes in Unity: the City, the chats, the menus and the User's controls. React keeps the Home, the login and every call to the API: it gives Unity the data to show, and Unity tells it what the User does, so Unity never handles a token. There is no Unity project yet: until there is, the web still has the empty Phaser scene, and [Web structure](#web-structure) describes it as it is.
 
 ## How the repo is organized
 
 ```
 apps/
-  web/              React: the login, the pages, the chats and the User's controls, around the City, which Unity will draw (Phaser until then)
+  web/              React: the Home, the login and the calls to the API, around the game, which Unity will draw (Phaser until then)
   api/              Python + FastAPI: game rules, Turns and every LLM call
 db/                 Liquibase project: the only place the schema changes
 scripts/            Utility commands for the whole repo, run from the root
