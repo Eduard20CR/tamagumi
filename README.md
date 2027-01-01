@@ -8,25 +8,29 @@ Learning AI engineering from articles and toy examples leaves gaps: calling an L
 
 ### Who it is for
 
-One User who logs in and cares for their own Gummies. Users never meet each other.
+One User who logs in and watches over their own City. Users never meet each other.
 
 ### What it does
 
-Tamagumi is a 2D web world. A User has up to 6 Gummies (the limit is configurable) that live together in a Park. Each Gummy is born with a name, a Personality, a look and a random Quirk. Each one has Needs (hunger, cleanliness, fun), Health, its own Memories and an Affinity for the User and for every other Gummy. The User talks with them, feeds them, cleans them and plays with them. Later, Gummies will choose their own Actions and talk and fight with each other. A Gummy can die from neglect or at the hands of another; its body stays in the Park until the User buries it. Time only passes while the User has the game open.
+Tamagumi is a 2D world: a City where virtual people, the Residents, live their lives. The User watches over it like a god, from outside and with no character of their own: they create Residents, talk with them and step in when they want ([ADR-0012](docs/adr/0012-a-city-of-residents-instead-of-virtual-pets.md)).
+
+A City has up to 6 Residents (the limit is configurable). Each one is created with a name, a Personality, a look and a random Quirk, and has Needs (hunger, cleanliness, fun), Health, their own Memories and an Affinity for the User and for every other Resident. At first the User talks with them and attends to their Needs. Later, Residents will choose their own Actions, and talk and fight with each other. A Resident can die from neglected Needs or at the hands of another; their body stays in the City until the User buries them. Time only passes while the User has the game open.
+
+The City starts small and grows a piece at a time.
 
 ### Success
 
 The project works if each AI engineering concept below is built into the game and understood:
 
 1. Calling an LLM from a server, with the API key never in the browser.
-2. Prompts: each Gummy's Personality lives in its prompt.
+2. Prompts: each Resident's Personality lives in their prompt.
 3. Structured output: the LLM answers in validated JSON.
-4. Short-term memory: each Gummy's conversation, with summaries when it gets too long.
-5. Embeddings and RAG with pgvector: a Gummy pulls up only the Memories that matter.
-6. An agent with tools: a Gummy chooses its own Actions.
-7. Multiple agents: Gummies talk to each other and react based on their Personalities.
-8. Evals: tests that check each Gummy stays in character, remembers correctly and returns valid JSON.
-9. Guardrails: limits on what Gummies can say and do.
+4. Short-term memory: each Resident's conversation, with summaries when it gets too long.
+5. Embeddings and RAG with pgvector: a Resident pulls up only the Memories that matter.
+6. An agent with tools: a Resident chooses their own Actions.
+7. Multiple agents: Residents talk to each other and react based on their Personalities.
+8. Evals: tests that check each Resident stays in character, remembers correctly and returns valid JSON.
+9. Guardrails: limits on what Residents can say and do.
 10. Costs and tokens: what each conversation costs, kept in check.
 11. Observability: every LLM call logged with its prompt, answer, time and cost.
 

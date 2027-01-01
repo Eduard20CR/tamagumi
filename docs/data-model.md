@@ -4,9 +4,9 @@ This is the agreed model of what the game stores. Each task that builds a table 
 
 ```mermaid
 erDiagram
-  USERS ||--o{ GUMMIES : "owns"
-  GUMMIES ||--o{ MEMORIES : "keeps"
-  GUMMIES ||--o{ AFFINITIES : "feels"
+  USERS ||--o{ RESIDENTS : "owns"
+  RESIDENTS ||--o{ MEMORIES : "keeps"
+  RESIDENTS ||--o{ AFFINITIES : "feels"
 
   USERS {
     uuid id PK
@@ -15,7 +15,7 @@ erDiagram
     timestamptz created_at
   }
 
-  GUMMIES {
+  RESIDENTS {
     uuid id PK
     uuid user_id FK
     string name
@@ -31,14 +31,14 @@ erDiagram
 
   MEMORIES {
     uuid id PK
-    uuid gummy_id FK
+    uuid resident_id FK
     string content
     vector embedding "added with RAG"
   }
 
   AFFINITIES {
-    uuid gummy_id FK "who feels it"
-    string target "the User or another Gummy"
+    uuid resident_id FK "who feels it"
+    string target "the User or another Resident"
     int value "-100 to 100"
   }
 ```
@@ -47,10 +47,10 @@ erDiagram
 
 | Entity | Why it exists |
 |--------|---------------|
-| USERS | The person who logs in with Cognito. Every Gummy belongs to one User. |
-| GUMMIES | Each Gummy: what it was born with (name, Personality, Quirk, look), its Needs and Health, and whether it is alive, dead, buried or released. A dead Gummy keeps its place until it is buried. |
-| MEMORIES | What each Gummy lived, did, saw or was told, kept by that Gummy alone. Embeddings are added when the RAG epic starts. |
-| AFFINITIES | How much a Gummy likes the User or another Gummy, one direction per row, from -100 to 100, starting at 0. |
+| USERS | The person who logs in with Cognito. Every Resident belongs to one User. |
+| RESIDENTS | Each Resident: what they were created with (name, Personality, Quirk, look), their Needs and Health, and whether they are alive, dead, buried or released. A dead Resident keeps their place until they are buried. |
+| MEMORIES | What each Resident lived, did, saw or was told, kept by that Resident alone. Embeddings are added when the RAG epic starts. |
+| AFFINITIES | How much a Resident likes the User or another Resident, one direction per row, from -100 to 100, starting at 0. |
 
 ## Tables
 
@@ -64,5 +64,5 @@ Created by `db/changelogs/v1.0.0/002-create-users.yaml`. One row per User, added
 |--------|------|-------|
 | `id` | `uuid` | Primary key, default `gen_random_uuid()` |
 | `cognito_sub` | `text` | Not null, unique: the User's `sub` in Cognito |
-| `name` | `text` | Not null, 1 to 50 characters, not unique, no default: the name the User's Gummies call them by. Cognito has no name for the User, so it lives only here |
+| `name` | `text` | Not null, 1 to 50 characters, not unique, no default: the name the User's Residents call them by. Cognito has no name for the User, so it lives only here |
 | `created_at` | `timestamptz` | Not null, default `now()` |
