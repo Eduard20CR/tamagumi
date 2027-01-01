@@ -53,7 +53,7 @@ You need Docker and the [Liquibase CLI](https://docs.liquibase.com/start/install
    docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dx vector"'
    ```
 
-The Liquibase project in `db/` was created with `liquibase init project` ([ADR-0006](docs/adr/0006-liquibase-project-layout.md)):
+The Liquibase project in `db/` was created with `liquibase init project` ([ADR-0005](docs/adr/0005-liquibase-owns-the-database-schema.md)):
 
 ```
 db/
