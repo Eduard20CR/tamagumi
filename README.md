@@ -137,13 +137,15 @@ You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` 
 
 ### The game
 
-You need [Unity Hub](https://unity.com/download) and the Unity 6 version in `apps/game/ProjectSettings/ProjectVersion.txt`, with its **Web Build Support** module.
+The Unity project is not in the repo yet (#159). You need [Unity Hub](https://unity.com/download) and Unity 6, with its **Web Build Support** module.
 
-1. In Unity Hub, choose **Add**, then **Add project from disk**, and pick `apps/game`.
-2. Open the scene `Assets/Scenes/City.unity` and press Play to run it in the editor.
-3. To export it to the web, open **File > Build Profiles**, choose **Web**, press **Switch Platform** the first time and then **Build**, and pick the folder `apps/web/public/unity`. It must have that exact name, because Unity names the files after it.
+To create it, once:
 
-The exported files are not kept in git: export the game once after cloning the repo, and again after changing it.
+1. In Unity Hub, create a 2D project named `game` inside `apps/`, so it ends up in `apps/game`.
+2. Save its scene as `Assets/Scenes/City.unity`, and leave it as the only one in the build's scene list.
+3. In the Web tab of **Project Settings > Player**, under **Publishing Settings**, set **Compression Format** to **Disabled**: Vite's dev server does not send the headers that compressed files need.
+
+To export it to the web, open **File > Build Profiles**, choose **Web**, press **Switch Platform** the first time and then **Build**, and pick the folder `apps/web/public/unity`. It must have that exact name, because Unity names the files after it. The exported files are not kept in git: export the game once after cloning the repo, and again after changing it.
 
 ## How to test it
 

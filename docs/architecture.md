@@ -10,14 +10,14 @@ So far the local database, the API skeleton with its status check, its access to
 
 The web's code was written when the City was called the Park: until it is renamed, `features/park/`, its files and its texts still say Park, and this page names them as they are.
 
-Unity, exported to the web, will draw the City inside the React page and replace Phaser. Everything that is the game goes in Unity: the City, the chats, the menus and the User's controls. Unity makes every request of the game to the API itself. React keeps the Home and the login, whose guard calls `GET /api/me`, and loads the game. Unity does not log in or renew the session: before each request it asks React for the current access token, and on a 401 it tells React to open the login. The Unity project in `apps/game` has only an empty City scene, and the web does not load it yet: it still has the empty Phaser scene, and [Web structure](#web-structure) describes it as it is.
+Unity, exported to the web, will draw the City inside the React page and replace Phaser. Everything that is the game goes in Unity: the City, the chats, the menus and the User's controls. Unity makes every request of the game to the API itself. React keeps the Home and the login, whose guard calls `GET /api/me`, and loads the game. Unity does not log in or renew the session: before each request it asks React for the current access token, and on a 401 it tells React to open the login. There is no Unity project yet: until there is, the web still has the empty Phaser scene, and [Web structure](#web-structure) describes it as it is.
 
 ## How the repo is organized
 
 ```
 apps/
   web/              React: the Home and the login, around the game, which Unity will draw (Phaser until then)
-  game/             Unity 6: the game, exported to the web into apps/web/public/unity, which git ignores
+  game/             Unity 6 (not created yet): the game, exported to the web into apps/web/public/unity, which git ignores
   api/              Python + FastAPI: game rules, Turns and every LLM call
 db/                 Liquibase project: the only place the schema changes
 scripts/            Utility commands for the whole repo, run from the root
