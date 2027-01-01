@@ -2,17 +2,21 @@
 
 ## What it is and where it is heading
 
-Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Park. Its purpose is to learn AI engineering, so each new epic adds one AI concept (prompts, structured output, memory, RAG, tools, multiple agents, evals, guardrails, cost control, observability) to the game.
+Tamagumi is a 2D web game where a User watches over a City of up to 6 Residents like a god ([ADR-0012](adr/0012-a-city-of-residents-instead-of-virtual-pets.md)). Its purpose is to learn AI engineering, so each new epic adds one AI concept (prompts, structured output, memory, RAG, tools, multiple agents, evals, guardrails, cost control, observability) to the game.
 
-The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
+The first version: the User logs in, creates Residents, sees them in the City, chats with them, and attends to their Needs. Turns only lower Needs, and a Resident can die from neglected Needs. After that: Residents choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
 So far the local database, the API skeleton with its status check, its access token check and `GET /api/me`, which creates the User on first login, the web skeleton with a Home page, log in, sign up and log out with Cognito's Managed Login, an empty Park at `/app` that needs a session and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape.
+
+The web's code was written when the City was called the Park: until it is renamed, `features/park/`, its files and its texts still say Park, and this page names them as they are.
+
+Unity, exported to the web, will draw the City inside the React page and replace Phaser. React keeps the login, the pages, the chats and every call to the API. There is no Unity project yet: until there is, the web still has the empty Phaser scene, and [Web structure](#web-structure) describes it as it is.
 
 ## How the repo is organized
 
 ```
 apps/
-  web/              React + Phaser: the Park, the chats and the care buttons
+  web/              React: the login, the pages, the chats and the User's controls, around the City, which Unity will draw (Phaser until then)
   api/              Python + FastAPI: game rules, Turns and every LLM call
 db/                 Liquibase project: the only place the schema changes
 scripts/            Utility commands for the whole repo, run from the root
@@ -27,14 +31,14 @@ docker-compose.yml  Local Postgres with pgvector
 
 ```mermaid
 C4Context
-  Person(user, "User", "Cares for and talks with their Gummies")
-  System(app, "Tamagumi", "2D world where Gummies live, talk, remember and act")
+  Person(user, "User", "Watches over their City and talks with its Residents")
+  System(app, "Tamagumi", "2D City where Residents live, talk, remember and act")
   System_Ext(cognito, "AWS Cognito", "Logs the User in")
   System_Ext(llm, "OpenAI API", "A cheap cloud LLM (gpt-6-luna)")
   System_Ext(neon, "Neon", "Hosted Postgres with pgvector")
   Rel(user, app, "Plays")
   Rel(app, cognito, "Checks who the User is")
-  Rel(app, llm, "Asks what a Gummy says and does")
+  Rel(app, llm, "Asks what a Resident says and does")
   Rel(app, neon, "Stores the world")
 ```
 
@@ -46,9 +50,9 @@ C4Container
   System_Ext(cognito, "AWS Cognito")
   System_Ext(llm, "OpenAI API")
   System_Boundary(app, "Tamagumi") {
-    Container(web, "Web", "React + Phaser", "Draws the Park, runs the Turn timer, sends chats and care")
+    Container(web, "Web", "React + Unity", "Draws the City, runs the Turn timer, sends chats and the User's other acts")
     Container(api, "API", "Python + FastAPI", "Applies the rules, runs each Turn, calls the LLM")
-    ContainerDb(db, "Database", "Postgres + pgvector on Neon", "Users, Gummies, Needs, Affinity, Memories and their embeddings")
+    ContainerDb(db, "Database", "Postgres + pgvector on Neon", "Users, Residents, Needs, Affinity, Memories and their embeddings")
   }
   Rel(user, web, "Uses", "HTTPS")
   Rel(web, cognito, "Logs in")
@@ -67,7 +71,7 @@ Each piece has its own local `.env`, ignored by git, with a `.env.example` besid
 
 ### Web structure
 
-The web in `apps/web` was created with `npm create vite@latest` (the `react-ts` template) and is managed with npm, on Node 24 LTS (`.nvmrc`). It uses React, React Router for pages, TanStack Query for server data and Phaser for the Park. Its code is organized by feature:
+The web in `apps/web` was created with `npm create vite@latest` (the `react-ts` template) and is managed with npm, on Node 24 LTS (`.nvmrc`). It uses React, React Router for pages, TanStack Query for server data and, until Unity replaces it, Phaser for the City. Its code is organized by feature:
 
 ```
 apps/web/
@@ -218,50 +222,50 @@ infra/
 3. The API looks up the User by `cognito_sub`. If there is none, it inserts one with a random name, an English adjective and noun such as "Sleepy Mango" from the lists in `users/names.py`, with `ON CONFLICT (cognito_sub) DO NOTHING`, and looks it up again, so when two first calls race both answer the User that was inserted first.
 4. The API answers 200 with `{"id": "<uuid>", "name": "<name>"}`. Later calls answer the same User; an existing name never changes. Without a valid token it answers 401.
 
-### A Gummy is born
+### A Resident is created
 
 1. The User picks a name, a Personality (from the catalogue or at random) and a look.
 2. The web sends them to the API.
-3. The API refuses if the User already has the maximum number of Gummies, living or not yet buried.
-4. The API picks a random Quirk and saves the Gummy with full Needs and Health.
-5. The Gummy appears in the Park.
+3. The API refuses if the User already has the maximum number of Residents, living or not yet buried.
+4. The API picks a random Quirk and saves the Resident with full Needs and Health.
+5. The Resident appears in the City.
 
 ### A Turn
 
 1. While the game is open and not paused, a timer in the web asks the API for a Turn every few minutes ([ADR-0001](adr/0001-world-runs-only-while-user-is-present.md)).
 2. The API refuses if the last Turn was less than one Turn interval ago, so two open tabs do not double the pace.
-3. The API lowers each living Gummy's Needs.
-4. A Gummy whose Needs are neglected dies. Every living Gummy in the Park gets a Memory of it.
-5. The web redraws the Park.
+3. The API lowers each living Resident's Needs.
+4. A Resident whose Needs are neglected dies. Every living Resident in the City gets a Memory of it.
+5. The web redraws the City.
 
-Later, in each Turn each Gummy will also choose an Action through the LLM.
+Later, in each Turn each Resident will also choose an Action through the LLM.
 
-### The User chats with a Gummy
+### The User chats with a Resident
 
-1. The User opens a chat with a Gummy. The world pauses.
+1. The User opens a chat with a Resident. The world pauses.
 2. The web sends the message to the API.
-3. The API builds the prompt: the Gummy's Personality and Quirk, the User's current name, its recent conversation and its Memories. Memories say "the User", never the name ([ADR-0011](adr/0011-memories-refer-to-the-user-by-role.md)).
-4. The LLM answers with validated structured output: what the Gummy says and how its Affinity for the User changes, within a small fixed range ([ADR-0002](adr/0002-llm-decides-code-executes.md)).
-5. The API applies the Affinity change and saves the exchange as the Gummy's Memory. Only that Gummy knows what was said.
+3. The API builds the prompt: the Resident's Personality and Quirk, the User's current name, their recent conversation and the Resident's Memories. Memories say "the User", never the name ([ADR-0011](adr/0011-memories-refer-to-the-user-by-role.md)).
+4. The LLM answers with validated structured output: what the Resident says and how their Affinity for the User changes, within a small fixed range ([ADR-0002](adr/0002-llm-decides-code-executes.md)).
+5. The API applies the Affinity change and saves the exchange as the Resident's Memory. Only that Resident knows what was said.
 6. The web shows the answer. Closing the chat resumes the world.
 
-### The User cares for a Gummy
+### The User attends to a Resident's Needs
 
-1. The User feeds, cleans or plays with a Gummy.
-2. The API raises that Need and the Gummy's Affinity for the User by fixed rules, with no LLM.
-3. The API saves the care as a Memory of that Gummy.
+1. The User feeds, cleans or entertains a Resident from outside the City.
+2. The API raises that Need and the Resident's Affinity for the User by fixed rules, with no LLM.
+3. The API saves it as a Memory of that Resident.
 
 ### Death, Burial and Release
 
-1. A dead Gummy's body stays in the Park and keeps its place until the User buries it.
-2. On Burial or Release, the Gummy leaves the Park for good and frees its place.
-3. Every living Gummy sees it and gets a Memory of it.
+1. A dead Resident's body stays in the City and keeps their place until the User buries them.
+2. On Burial or Release, the Resident leaves the City for good and frees their place.
+3. Every living Resident sees it and gets a Memory of it.
 
 ## Technologies
 
 | Part | Technology | Why | ADR |
 |---|---|---|---|
-| Frontend | React + Phaser | A 2D world in the browser | |
+| Frontend | React + Unity, exported to the web (Phaser until Unity replaces it) | A 2D world in the browser, with Unity's editor and ready-made features | |
 | Backend | Python + FastAPI + Pydantic | Most AI engineering material is in Python; Pydantic validates structured output | [0003](adr/0003-python-fastapi-backend.md) |
 | Database | Postgres + pgvector on Neon | Free, and one database holds both the game and the Memory embeddings | [0004](adr/0004-database-on-neon.md) |
 | Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |

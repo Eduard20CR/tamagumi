@@ -1,6 +1,6 @@
 # CLAUDE.md — Tamagumi
 
-A 2D web game where a User cares for and talks with their Gummies, built to learn AI engineering.
+A 2D web game where a User watches over a City like a god and talks with its Residents, built to learn AI engineering.
 
 ## Read first
 
@@ -70,6 +70,7 @@ The user's decisions that always apply. Each one is an ADR in `docs/adr/`, with 
 - The LLM decides, the code executes: damage, Health, Death, Needs and Affinity changes are applied by code ([ADR-0002](../docs/adr/0002-llm-decides-code-executes.md))
 - Only Liquibase changesets change the database schema; the API never migrates ([ADR-0005](../docs/adr/0005-liquibase-owns-the-database-schema.md))
 - Memories say "the User", never the User's name; the prompt gets the current name ([ADR-0011](../docs/adr/0011-memories-refer-to-the-user-by-role.md))
+- The world is a City of Residents, and the User watches over it from outside like a god, with no character of their own ([ADR-0012](../docs/adr/0012-a-city-of-residents-instead-of-virtual-pets.md))
 
 ## Code
 
