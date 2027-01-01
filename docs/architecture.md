@@ -10,11 +10,13 @@ So far the local database, the API skeleton with its status check, its access to
 
 The web's code was written when the City was called the Park: until it is renamed, `features/park/`, its files and its texts still say Park, and this page names them as they are.
 
+Unity, exported to the web, will draw the City inside the React page and replace Phaser ([ADR-0013](adr/0013-unity-draws-the-city-exported-to-the-web.md)). There is no Unity project yet: until there is, the web still has the empty Phaser scene, and [Web structure](#web-structure) describes it as it is.
+
 ## How the repo is organized
 
 ```
 apps/
-  web/              React + Phaser: the City, the chats and the User's controls
+  web/              React: the login, the pages, the chats and the User's controls, around the City, which Unity will draw (Phaser until then)
   api/              Python + FastAPI: game rules, Turns and every LLM call
 db/                 Liquibase project: the only place the schema changes
 scripts/            Utility commands for the whole repo, run from the root
@@ -48,7 +50,7 @@ C4Container
   System_Ext(cognito, "AWS Cognito")
   System_Ext(llm, "OpenAI API")
   System_Boundary(app, "Tamagumi") {
-    Container(web, "Web", "React + Phaser", "Draws the City, runs the Turn timer, sends chats and the User's other acts")
+    Container(web, "Web", "React + Unity", "Draws the City, runs the Turn timer, sends chats and the User's other acts")
     Container(api, "API", "Python + FastAPI", "Applies the rules, runs each Turn, calls the LLM")
     ContainerDb(db, "Database", "Postgres + pgvector on Neon", "Users, Residents, Needs, Affinity, Memories and their embeddings")
   }
@@ -69,7 +71,7 @@ Each piece has its own local `.env`, ignored by git, with a `.env.example` besid
 
 ### Web structure
 
-The web in `apps/web` was created with `npm create vite@latest` (the `react-ts` template) and is managed with npm, on Node 24 LTS (`.nvmrc`). It uses React, React Router for pages, TanStack Query for server data and Phaser for the City. Its code is organized by feature:
+The web in `apps/web` was created with `npm create vite@latest` (the `react-ts` template) and is managed with npm, on Node 24 LTS (`.nvmrc`). It uses React, React Router for pages, TanStack Query for server data and, until Unity replaces it, Phaser for the City. Its code is organized by feature:
 
 ```
 apps/web/
@@ -263,7 +265,7 @@ Later, in each Turn each Resident will also choose an Action through the LLM.
 
 | Part | Technology | Why | ADR |
 |---|---|---|---|
-| Frontend | React + Phaser | A 2D world in the browser | |
+| Frontend | React + Unity, exported to the web (Phaser until Unity replaces it) | A 2D world in the browser, with Unity's editor and ready-made features | [0013](adr/0013-unity-draws-the-city-exported-to-the-web.md) |
 | Backend | Python + FastAPI + Pydantic | Most AI engineering material is in Python; Pydantic validates structured output | [0003](adr/0003-python-fastapi-backend.md) |
 | Database | Postgres + pgvector on Neon | Free, and one database holds both the game and the Memory embeddings | [0004](adr/0004-database-on-neon.md) |
 | Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
