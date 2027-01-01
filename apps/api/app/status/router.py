@@ -1,9 +1,8 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
-from sqlalchemy.orm import Session
 
-from app.core.database import get_session
+from app.core.database import SessionDep
 from app.status.repository import StatusRepository
 from app.status.schemas import StatusError, StatusOk
 from app.status.service import StatusService
@@ -11,7 +10,7 @@ from app.status.service import StatusService
 router = APIRouter()
 
 
-def get_status_repository(session: Annotated[Session, Depends(get_session)]) -> StatusRepository:
+def get_status_repository(session: SessionDep) -> StatusRepository:
     return StatusRepository(session)
 
 

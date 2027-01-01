@@ -1,11 +1,16 @@
 from collections.abc import Iterator
 from functools import lru_cache
-from typing import Any
+from typing import Annotated, Any
 
+from fastapi import Depends
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import get_settings
+
+# Connections per process: the first stay open, the rest open when those are busy.
+POOL_SIZE = 5
+MAX_OVERFLOW = 5
 
 
 class Base(DeclarativeBase):
@@ -24,10 +29,9 @@ def get_engine() -> Engine:
     }
     return create_engine(
         get_settings().database_url,
-        # Per process: 5 connections stay open, and 5 more open when those are busy.
-        pool_size=5,
-        max_overflow=5,
-        # Seconds a request waits for a free connection.
+        pool_size=POOL_SIZE,
+        max_overflow=MAX_OVERFLOW,
+        # Seconds to wait for a free connection. Requests do not get here: see SessionDep.
         pool_timeout=10,
         # Check a connection before using it: Neon drops them when it suspends the database.
         pool_pre_ping=True,
@@ -43,3 +47,9 @@ def get_sessionmaker() -> sessionmaker[Session]:
 def get_session() -> Iterator[Session]:
     with get_sessionmaker()() as session:
         yield session
+
+
+# The session every route uses. Only as many requests as the pool has connections hold one;
+# the rest wait here without a thread. If they waited in the pool, they would take every
+# thread, and the requests holding a connection could not finish and give it back.
+SessionDep = Annotated[Session, Depends(get_session, max_concurrency=POOL_SIZE + MAX_OVERFLOW)]
