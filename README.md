@@ -133,6 +133,16 @@ You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` 
 
 3. Open http://localhost:5173. The Park page shows the empty Park. The API status page, http://localhost:5173/status, shows "API ok · pgvector <version>", or "API error" with the reason when the API or its database does not answer.
 
+### The game
+
+You need [Unity Hub](https://unity.com/download) and the Unity 6 version in `apps/game/ProjectSettings/ProjectVersion.txt`, with its **Web Build Support** module.
+
+1. In Unity Hub, choose **Add**, then **Add project from disk**, and pick `apps/game`.
+2. Open the scene `Assets/Scenes/City.unity` and press Play to run it in the editor.
+3. To export it to the web, open **File > Build Profiles**, choose **Web**, press **Switch Platform** the first time and then **Build**, and pick the folder `apps/web/public/unity`. It must have that exact name, because Unity names the files after it.
+
+The exported files are not kept in git: export the game once after cloning the repo, and again after changing it.
+
 ## How to test it
 
 ### The API

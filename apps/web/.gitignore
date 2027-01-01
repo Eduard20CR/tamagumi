@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# The Unity game, exported from apps/game
+/public/unity/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
