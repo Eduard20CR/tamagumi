@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.core.config import get_settings
+from app.core.database import get_engine
 from app.status.router import router as status_router
 from app.users.router import router as users_router
 
@@ -13,6 +14,8 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     # Load the settings now, so a missing DATABASE_URL stops the API from starting.
     get_settings()
     yield
+    # Close the pool's connections.
+    get_engine().dispose()
 
 
 app = FastAPI(title="Tamagumi API", lifespan=lifespan)

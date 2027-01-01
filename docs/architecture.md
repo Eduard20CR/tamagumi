@@ -177,9 +177,9 @@ Rules:
 
 ### Database connection
 
-`core/database.py` holds one SQLAlchemy engine per process, with psycopg 3 (`psycopg[binary]`, which ships its own libpq, so it also runs on Lambda). It is synchronous, and so are the routes, services and repositories: on Lambda each container serves one request at a time, so async would add nothing. The API runs under uvicorn both locally and on AWS Lambda, where the AWS Lambda Web Adapter starts the same uvicorn app unchanged. The same settings work in both:
+`core/database.py` holds one SQLAlchemy engine per process, with psycopg 3 (`psycopg[binary]`, which ships its own libpq). It is synchronous, and so are the routes, services and repositories: FastAPI runs each request in a thread, which is enough for this game and keeps the code simple. The API runs under uvicorn as a long-lived process, locally and in production, with the same settings:
 
-- No connection pool in the API (`NullPool`): each request opens its own connection and closes it at the end. On Neon the API uses the pooled endpoint, whose PgBouncer does the pooling ([ADR-0004](adr/0004-database-on-neon.md)). So a Lambda container frozen between requests never holds a stale connection. Connecting gives up after 10 s.
+- Each process has a connection pool: up to 5 connections stay open and are reused, and up to 5 more open when those are busy. A request waits at most 10 s for a free one. Each connection is checked before it is used (`pool_pre_ping`), because Neon drops them when it suspends an idle database; a dead one is replaced. Opening a connection gives up after 10 s. The pool is closed when the API stops. On Neon the API uses the pooled endpoint, whose PgBouncer shares Neon's own connections ([ADR-0004](adr/0004-database-on-neon.md)).
 - `DATABASE_URL` is a libpq URL: `postgresql://user:password@host:port/database`. Since SQLAlchemy 2.1, `postgresql://` uses psycopg 3, so Neon's string is used exactly as Neon gives it, and psycopg hands its query to libpq.
 - On Neon the URL must keep `?sslmode=require&channel_binding=require`. `sslmode=require` makes the connection use TLS, and `channel_binding=require` makes the server prove, during SCRAM authentication, that it knows the password and owns the TLS channel, so a server that is not Neon cannot pass. A local Postgres, which has no TLS, uses a plain URL.
 - PgBouncer in transaction mode may run each transaction on a different server connection, so no prepared statement may outlive its transaction: psycopg prepares none (`prepare_threshold=None`).
@@ -272,5 +272,5 @@ Later, in each Turn each Resident will also choose an Action through the LLM.
 | Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
 | Login | AWS Cognito | Ready-made login on AWS | |
 | LLM | OpenAI `gpt-6-luna`, called directly with the `openai` SDK and the Responses API | Cheap, Structured Outputs force the answer's format, and the model is a setting | [0009](adr/0009-call-openai-directly-without-a-gateway.md) |
-| Hosting | AWS | The API runs on AWS Lambda through AWS Lambda Web Adapter, with uvicorn unchanged; the rest of the hosting is still to be chosen | |
+| Hosting | AWS | The API runs as a long-lived uvicorn process; which AWS services host it and the web is still to be chosen | |
 | Infrastructure | Terraform, with its state in S3 | Infrastructure as code; one bootstrap creates the state bucket, locked with `use_lockfile` | [0010](adr/0010-terraform-in-infra-with-state-in-s3.md) |
