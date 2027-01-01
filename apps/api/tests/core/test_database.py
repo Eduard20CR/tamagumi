@@ -1,10 +1,11 @@
 from collections.abc import Iterator
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event
-from sqlalchemy.pool import NullPool
+from sqlalchemy import Engine, create_engine, event
+from sqlalchemy.pool import QueuePool
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_engine, get_sessionmaker
@@ -68,8 +69,27 @@ def test_status_is_an_error_when_neon_does_not_answer(database_env: pytest.Monke
 
 
 @pytest.mark.usefixtures("database_env")
-def test_the_engine_keeps_no_connections_open_between_requests() -> None:
-    assert isinstance(get_engine().pool, NullPool)
+def test_the_engine_reuses_up_to_ten_connections() -> None:
+    with patch("app.core.database.create_engine", wraps=create_engine) as spy:
+        pool = get_engine().pool
+
+    assert isinstance(pool, QueuePool)
+    assert pool.size() == 5
+    assert pool.timeout() == 10
+    # The pool has no public way to read these two.
+    assert spy.call_args.kwargs["max_overflow"] == 5
+    assert spy.call_args.kwargs["pool_pre_ping"] is True
+
+
+@pytest.mark.usefixtures("database_env")
+def test_stopping_the_api_closes_the_pool() -> None:
+    disposed: list[Engine] = []
+    event.listen(get_engine(), "engine_disposed", disposed.append)
+
+    with TestClient(app):
+        assert disposed == []
+
+    assert disposed == [get_engine()]
 
 
 def test_a_neon_connection_requires_tls_and_channel_binding(
