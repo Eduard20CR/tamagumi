@@ -1,15 +1,21 @@
+import threading
+import time
+import uuid
 from collections.abc import Iterator
-from typing import Any
-from unittest.mock import patch
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Self
+from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.pool import QueuePool
 
+from app.core.auth import get_cognito_sub
 from app.core.config import Settings, get_settings
 from app.core.database import get_engine, get_sessionmaker
 from app.main import app
+from app.users.models import User
 
 # Nothing listens on port 1, so the connection is refused at once.
 LOCAL_URL = "postgresql://user:pass@127.0.0.1:1/db"
@@ -34,6 +40,33 @@ def _arguments_given_to_the_driver() -> dict[str, Any]:
     with pytest.raises(_ConnectCapturedError), engine.connect():
         pass
     return captured
+
+
+class _CountingSession:
+    """A session with slow queries that records how many sessions are open at once."""
+
+    lock = threading.Lock()
+    open = 0
+    most_open = 0
+
+    def __enter__(self) -> Self:
+        with self.lock:
+            _CountingSession.open += 1
+            _CountingSession.most_open = max(self.most_open, self.open)
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        with self.lock:
+            _CountingSession.open -= 1
+
+    def execute(self, _statement: object) -> MagicMock:
+        time.sleep(0.02)
+        return MagicMock(scalar_one_or_none=lambda: "1.0.0")
+
+    def scalars(self, _statement: object) -> MagicMock:
+        time.sleep(0.02)
+        user = User(id=uuid.uuid4(), cognito_sub="sub", name="Sleepy Mango")
+        return MagicMock(one_or_none=lambda: user)
 
 
 def _clear_caches() -> None:
@@ -79,6 +112,22 @@ def test_the_engine_reuses_up_to_ten_connections() -> None:
     # The pool has no public way to read these two.
     assert spy.call_args.kwargs["max_overflow"] == 5
     assert spy.call_args.kwargs["pool_pre_ping"] is True
+
+
+def test_many_requests_at_once_never_need_more_connections_than_the_pool_has(
+    database_env: pytest.MonkeyPatch,
+) -> None:
+    # If they did, requests waiting for a connection would take every thread, and the
+    # ones holding a connection could not finish and give it back.
+    database_env.setattr("app.core.database.get_sessionmaker", lambda: _CountingSession)
+    database_env.setattr(_CountingSession, "most_open", 0)
+    database_env.setitem(app.dependency_overrides, get_cognito_sub, lambda: "sub")
+
+    with TestClient(app) as client, ThreadPoolExecutor(40) as executor:
+        responses = list(executor.map(client.get, ["/api/status", "/api/me"] * 20))
+
+    assert {response.status_code for response in responses} == {200}
+    assert _CountingSession.most_open == 10
 
 
 @pytest.mark.usefixtures("database_env")
