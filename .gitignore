@@ -6,3 +6,19 @@
 .terraform/
 *.tfstate
 *.tfstate.*
+
+# Unity: what the editor generates
+/apps/game/[Ll]ibrary/
+/apps/game/[Tt]emp/
+/apps/game/[Oo]bj/
+/apps/game/[Bb]uild/
+/apps/game/[Bb]uilds/
+/apps/game/[Ll]ogs/
+/apps/game/[Uu]ser[Ss]ettings/
+/apps/game/[Mm]emoryCaptures/
+/apps/game/[Rr]ecordings/
+/apps/game/.vs/
+/apps/game/.idea/
+/apps/game/*.csproj
+/apps/game/*.sln
+/apps/game/*.slnx

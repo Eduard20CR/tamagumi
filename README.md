@@ -135,6 +135,18 @@ You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` 
 
 3. Open http://localhost:5173. The Home page lets you log in or sign up, and then http://localhost:5173/app shows the empty City, which the web still calls the Park. The API status page, http://localhost:5173/status, shows "API ok · pgvector <version>", or "API error" with the reason when the API or its database does not answer.
 
+### The game
+
+The Unity project is not in the repo yet (#159). You need [Unity Hub](https://unity.com/download) and Unity 6, with its **Web Build Support** module.
+
+To create it, once:
+
+1. In Unity Hub, create a 2D project named `game` inside `apps/`, so it ends up in `apps/game`.
+2. Save its scene as `Assets/Scenes/City.unity`, and leave it as the only one in the build's scene list.
+3. In the Web tab of **Project Settings > Player**, under **Publishing Settings**, set **Compression Format** to **Disabled**: Vite's dev server does not send the headers that compressed files need.
+
+To export it to the web, open **File > Build Profiles**, choose **Web**, press **Switch Platform** the first time and then **Build**, and pick the folder `apps/web/public/unity`. It must have that exact name, because Unity names the files after it. The exported files are not kept in git: export the game once after cloning the repo, and again after changing it.
+
 ## How to test it
 
 ### The API

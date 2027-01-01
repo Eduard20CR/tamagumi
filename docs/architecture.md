@@ -17,6 +17,7 @@ Unity, exported to the web, will draw the City inside the React page and replace
 ```
 apps/
   web/              React: the Home and the login, around the game, which Unity will draw (Phaser until then)
+  game/             Unity 6 (not created yet): the game, exported to the web into apps/web/public/unity, which git ignores
   api/              Python + FastAPI: game rules, Turns and every LLM call
 db/                 Liquibase project: the only place the schema changes
 scripts/            Utility commands for the whole repo, run from the root
