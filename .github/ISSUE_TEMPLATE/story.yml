@@ -1,5 +1,5 @@
 name: Story
-description: Something the user notices. Child of an epic.
+description: Something the user notices.
 labels: ["type:story"]
 body:
   - type: textarea

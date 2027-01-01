@@ -1,60 +1,26 @@
 # Data model
 
-This is the agreed model of what the game stores. Each task that builds a table adds its exact columns and types under "Tables". Only `users` exists so far; the other entities are still a plan.
+Only `users` exists. The rest is the plan, and each pull request that builds a table adds its exact columns under "Tables".
 
 ```mermaid
 erDiagram
-  USERS ||--o{ RESIDENTS : "owns"
-  RESIDENTS ||--o{ MEMORIES : "keeps"
-  RESIDENTS ||--o{ AFFINITIES : "feels"
-
-  USERS {
-    uuid id PK
-    string cognito_sub UK
-    string name
-    timestamptz created_at
-  }
-
-  RESIDENTS {
-    uuid id PK
-    uuid user_id FK
-    string name
-    string personality "friendly|shy|violent|grumpy"
-    string quirk
-    string look
-    int hunger
-    int cleanliness
-    int fun
-    int health
-    string state "ALIVE|DEAD|BURIED|RELEASED"
-  }
-
-  MEMORIES {
-    uuid id PK
-    uuid resident_id FK
-    string content
-    vector embedding "added with RAG"
-  }
-
-  AFFINITIES {
-    uuid resident_id FK "who feels it"
-    string target "the User or another Resident"
-    int value "-100 to 100"
-  }
+  USERS ||--o{ CUSTOMERS : "has"
+  CUSTOMERS ||--o{ VISITS : "makes"
+  CUSTOMERS ||--o{ MEMORIES : "keeps"
+  VISITS ||--o{ SALES : "includes"
+  PRODUCTS ||--o{ SALES : "sold in"
 ```
 
-## Entities
-
-| Entity | Why it exists |
-|--------|---------------|
-| USERS | The person who logs in with Cognito. Every Resident belongs to one User. |
-| RESIDENTS | Each Resident: what they were created with (name, Personality, Quirk, look), their Needs and Health, and whether they are alive, dead, buried or released. A dead Resident keeps their place until they are buried. |
-| MEMORIES | What each Resident lived, did, saw or was told, kept by that Resident alone. Embeddings are added when the RAG epic starts. |
-| AFFINITIES | How much a Resident likes the User or another Resident, one direction per row, from -100 to 100, starting at 0. |
+| Entity | What it is |
+|--------|------------|
+| USERS | The person who logs in and owns the Café. |
+| CUSTOMERS | Each Customer: their name and Personality. |
+| PRODUCTS | The coffees and desserts on the Menu, with their price. |
+| VISITS | Each time a Customer comes to the Café, with what was said. |
+| SALES | Each Product sold in a Visit, and the price paid. |
+| MEMORIES | What a Customer remembers. Embeddings are added with RAG. |
 
 ## Tables
-
-The exact columns of each table that exists, as its Liquibase changeset creates it.
 
 ### users
 
@@ -64,5 +30,5 @@ Created by `db/changelogs/v1.0.0/002-create-users.yaml`. One row per User, added
 |--------|------|-------|
 | `id` | `uuid` | Primary key, default `gen_random_uuid()` |
 | `cognito_sub` | `text` | Not null, unique: the User's `sub` in Cognito |
-| `name` | `text` | Not null, 1 to 50 characters, not unique, no default: the name the User's Residents call them by. Cognito has no name for the User, so it lives only here |
+| `name` | `text` | Not null, 1 to 50 characters, not unique, no default: the name Customers call the User by |
 | `created_at` | `timestamptz` | Not null, default `now()` |

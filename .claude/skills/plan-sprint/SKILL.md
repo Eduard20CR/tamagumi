@@ -5,7 +5,7 @@ description: Use when the user asks to plan, prepare or create a sprint. Picks G
 
 # Plan a sprint
 
-Goal: turn a set of GitHub issues into a sprint: one milestone, the issues in it, the order in its description, and the blockers set. Then the user refines each story into tasks, and `/master` builds them.
+Goal: turn a set of GitHub issues into a sprint: one milestone, the issues in it, the order in its description, and the blockers set. Then the user refines each story, and `/master` builds them.
 
 ## Hard rules
 
@@ -17,7 +17,7 @@ Goal: turn a set of GitHub issues into a sprint: one milestone, the issues in it
 
 ## Steps
 
-1. **Gather.** Ask only what the user has not said: the sprint name or number, a one-line goal, an optional end date, and which issues go in (or "pick for me"). List the open issues: `gh issue list --state open --limit 200 --json number,title,labels,milestone,body`. A sprint holds stories, technical items, spikes and bugs, refined or not. Never an epic, and never a size `L`: say it must be split first. When picking: prefer high priority and issues that unblock others, and skip issues in another open milestone.
+1. **Gather.** Ask only what the user has not said: the sprint name or number, a one-line goal, an optional end date, and which issues go in (or "pick for me"). List the open issues: `gh issue list --state open --limit 200 --json number,title,labels,milestone,body`. A sprint holds stories, technical items, spikes and bugs, refined or not. Never a size `L`: say it must be split first. When picking: prefer high priority and issues that unblock others, and skip issues in another open milestone.
 2. **Order and blockers.** Read each issue's existing links: `gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by --jq '.[].number'`. Order the issues so blockers come first. If a blocker is open and not in the sprint, say so. Never invent a dependency: an unclear one becomes a question.
 3. **Show the plan, short.** The milestone title, goal and end date; the ordered issues, as in the Sprint format; the issues left out, and the open questions. Ask once: "Create this sprint?" The user may reorder or swap issues first.
 4. **Apply.**

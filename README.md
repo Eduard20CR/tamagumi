@@ -1,40 +1,20 @@
 # Tamagumi
 
-## Vision
+A 2D café game, built to learn AI engineering. You own the café: you sell coffee and desserts, and talk with customers played by an LLM. Each one has their own personality and remembers you.
 
-### Problem
+It starts small, and new ways to interact with the customers are added along the way, such as customers who talk with each other.
 
-Learning AI engineering from articles and toy examples leaves gaps: calling an LLM safely, giving it a personality, memory, tools, other agents to talk to, and keeping it in check, cheap and observable. Tamagumi is a game built to learn those things by doing them.
+## What I want to learn
 
-### Who it is for
-
-One User who logs in and watches over their own City. Users never meet each other.
-
-### What it does
-
-Tamagumi is a 2D world: a City where virtual people, the Residents, live their lives. The User watches over it like a god, from outside and with no character of their own: they create Residents, talk with them and step in when they want ([ADR-0012](docs/adr/0012-a-city-of-residents-instead-of-virtual-pets.md)).
-
-A City has up to 6 Residents (the limit is configurable). Each one is created with a name, a Personality, a look and a random Quirk, and has Needs (hunger, cleanliness, fun), Health, their own Memories and an Affinity for the User and for every other Resident. At first the User talks with them and attends to their Needs. Later, Residents will choose their own Actions, and talk and fight with each other. A Resident can die from neglected Needs or at the hands of another; their body stays in the City until the User buries them. Time only passes while the User has the game open.
-
-The City starts small and grows a piece at a time.
-
-### Success
-
-The project works if each AI engineering concept below is built into the game and understood:
-
-1. Calling an LLM from a server, with the API key never in the browser.
-2. Prompts: each Resident's Personality lives in their prompt.
-3. Structured output: the LLM answers in validated JSON.
-4. Short-term memory: each Resident's conversation, with summaries when it gets too long.
-5. Embeddings and RAG with pgvector: a Resident pulls up only the Memories that matter.
-6. An agent with tools: a Resident chooses their own Actions.
-7. Multiple agents: Residents talk to each other and react based on their Personalities.
-8. Evals: tests that check each Resident stays in character, remembers correctly and returns valid JSON.
-9. Guardrails: limits on what Residents can say and do.
-10. Costs and tokens: what each conversation costs, kept in check.
-11. Observability: every LLM call logged with its prompt, answer, time and cost.
-
-Not in scope for now: queues, Redis, cron, Users meeting each other. Maybe later: Twitch.
+1. Calling an LLM from a server, with the key never in the browser.
+2. Prompts: each Customer's Personality.
+3. Structured output: answers in validated JSON.
+4. Tools: a Customer buys a Product.
+5. Memory, embeddings and RAG: a Customer remembers past Visits.
+6. Multiple agents: Customers talk with each other.
+7. Evals: does a Customer stay in character, remember correctly and answer in valid JSON?
+8. Guardrails: a Customer cannot be tricked into breaking the rules.
+9. Costs and observability: every LLM call logged with its prompt, answer, time and cost.
 
 ## How to run it locally
 
@@ -133,19 +113,7 @@ You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` 
    npm run dev
    ```
 
-3. Open http://localhost:5173. The Home page lets you log in or sign up, and then http://localhost:5173/app shows the empty City, which the web still calls the Park. The API status page, http://localhost:5173/status, shows "API ok · pgvector <version>", or "API error" with the reason when the API or its database does not answer.
-
-### The game
-
-The Unity project is not in the repo yet (#159). You need [Unity Hub](https://unity.com/download) and Unity 6, with its **Web Build Support** module.
-
-To create it, once:
-
-1. In Unity Hub, create a 2D project named `game` inside `apps/`, so it ends up in `apps/game`.
-2. Save its scene as `Assets/Scenes/City.unity`, and leave it as the only one in the build's scene list.
-3. In the Web tab of **Project Settings > Player**, under **Publishing Settings**, set **Compression Format** to **Disabled**: Vite's dev server does not send the headers that compressed files need.
-
-To export it to the web, open **File > Build Profiles**, choose **Web**, press **Switch Platform** the first time and then **Build**, and pick the folder `apps/web/public/unity`. It must have that exact name, because Unity names the files after it. The exported files are not kept in git: export the game once after cloning the repo, and again after changing it.
+3. Open http://localhost:5173. The Home page lets you log in or sign up, and then http://localhost:5173/app shows the empty scene where the Café will be, which the web still calls the Park. The API status page, http://localhost:5173/status, shows "API ok · pgvector <version>", or "API error" with the reason when the API or its database does not answer.
 
 ## How to test it
 

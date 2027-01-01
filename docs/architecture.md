@@ -1,276 +1,85 @@
 # Architecture
 
-## What it is and where it is heading
+Tamagumi is a 2D café game to learn AI engineering ([ADR-0013](adr/0013-a-cafe-with-customers-instead-of-a-city.md)). The User sells coffee and desserts to Customers played by an LLM, and talks with them.
 
-Tamagumi is a 2D web game where a User watches over a City of up to 6 Residents like a god ([ADR-0012](adr/0012-a-city-of-residents-instead-of-virtual-pets.md)). Its purpose is to learn AI engineering, so each new epic adds one AI concept (prompts, structured output, memory, RAG, tools, multiple agents, evals, guardrails, cost control, observability) to the game.
+**What exists today:** login, the User's account, an API status page, the local database and an empty Phaser scene at `/app`. There is no LLM call yet. The web's code still calls the Café "Park" (`features/park/`) until it is renamed.
 
-The first version: the User logs in, creates Residents, sees them in the City, chats with them, and attends to their Needs. Turns only lower Needs, and a Resident can die from neglected Needs. After that: Residents choose their own Actions with tools, talk and fight with each other, and remember with RAG.
-
-So far the local database, the API skeleton with its status check, its access token check and `GET /api/me`, which creates the User on first login, the web skeleton with a Home page, log in, sign up and log out with Cognito's Managed Login, an empty Park at `/app` that needs a session and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape. Where the flows say "the game", they mean the Unity game.
-
-The web's code was written when the City was called the Park: until it is renamed, `features/park/`, its files and its texts still say Park, and this page names them as they are.
-
-Unity, exported to the web, will draw the City inside the React page and replace Phaser. Everything that is the game goes in Unity: the City, the chats, the menus and the User's controls. Unity makes every request of the game to the API itself. React keeps the Home and the login, whose guard calls `GET /api/me`, and loads the game. Unity does not log in or renew the session: before each request it asks React for the current access token, and on a 401 it tells React to open the login. There is no Unity project yet: until there is, the web still has the empty Phaser scene, and [Web structure](#web-structure) describes it as it is.
-
-## How the repo is organized
-
-```
-apps/
-  web/              React: the Home and the login, around the game, which Unity will draw (Phaser until then)
-  game/             Unity 6 (not created yet): the game, exported to the web into apps/web/public/unity, which git ignores
-  api/              Python + FastAPI: game rules, Turns and every LLM call
-db/                 Liquibase project: the only place the schema changes
-scripts/            Utility commands for the whole repo, run from the root
-infra/              AWS infrastructure as Terraform code: the state bucket's bootstrap, environments/prod/ and modules/
-docs/               Architecture, data model and ADRs
-docker-compose.yml  Local Postgres with pgvector
-```
-
-## Components
-
-### System context (C4 level 1)
+## The pieces
 
 ```mermaid
-C4Context
-  Person(user, "User", "Watches over their City and talks with its Residents")
-  System(app, "Tamagumi", "2D City where Residents live, talk, remember and act")
-  System_Ext(cognito, "AWS Cognito", "Logs the User in")
-  System_Ext(llm, "OpenAI API", "A cheap cloud LLM (gpt-6-luna)")
-  System_Ext(neon, "Neon", "Hosted Postgres with pgvector")
-  Rel(user, app, "Plays")
-  Rel(app, cognito, "Checks who the User is")
-  Rel(app, llm, "Asks what a Resident says and does")
-  Rel(app, neon, "Stores the world")
+flowchart LR
+  User --> Web["Web: React + Phaser"]
+  Web -->|log in| Cognito
+  Web -->|/api| API["API: FastAPI"]
+  API --> DB["Postgres + pgvector"]
+  API --> LLM["OpenAI API"]
 ```
 
-### Containers (C4 level 2)
+| Part | Technology | ADR |
+|---|---|---|
+| Web | React. Phaser draws the Café; the chat and the Menu are React | [0013](adr/0013-a-cafe-with-customers-instead-of-a-city.md) |
+| API | Python + FastAPI + Pydantic | [0003](adr/0003-python-fastapi-backend.md) |
+| Database | Postgres + pgvector: Docker locally, Neon in the cloud | [0004](adr/0004-database-on-neon.md) |
+| Schema changes | Liquibase, in `db/` | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
+| LLM | OpenAI `gpt-6-luna` with the `openai` SDK and the Responses API | [0009](adr/0009-call-openai-directly-without-a-gateway.md) |
+| Login | AWS Cognito | |
+| Infrastructure | Terraform, in `infra/` | [0010](adr/0010-terraform-in-infra-with-state-in-s3.md) |
 
-```mermaid
-C4Container
-  Person(user, "User")
-  System_Ext(cognito, "AWS Cognito")
-  System_Ext(llm, "OpenAI API")
-  System_Boundary(app, "Tamagumi") {
-    Container(web, "Web", "React + Unity", "Draws the City, runs the Turn timer, sends chats and the User's other acts")
-    Container(api, "API", "Python + FastAPI", "Applies the rules, runs each Turn, calls the LLM")
-    ContainerDb(db, "Database", "Postgres + pgvector on Neon", "Users, Residents, Needs, Affinity, Memories and their embeddings")
-  }
-  Rel(user, web, "Uses", "HTTPS")
-  Rel(web, cognito, "Logs in")
-  Rel(web, api, "Calls", "HTTPS/JSON")
-  Rel(api, llm, "Calls", "HTTPS")
-  Rel(api, db, "Reads and writes")
-```
+The LLM key lives only in the API: the browser never talks to the LLM. Each piece has its own `.env` ([ADR-0007](adr/0007-one-env-file-per-app.md)).
 
-The LLM API key lives only in the API. The browser never talks to the LLM. The API calls OpenAI directly, with no gateway, through the official `openai` SDK and the Responses API; the key and the model come from `LLM_API_KEY` and `LLM_MODEL` ([ADR-0009](adr/0009-call-openai-directly-without-a-gateway.md)).
+## A Visit
 
-### Local database
+This is the plan for the first version.
 
-Locally, `docker-compose.yml` runs only Postgres with pgvector (the `pgvector/pgvector` image), bound to `127.0.0.1`, with its data in a volume. Its user, password and name come from the root `.env`, whose template is `.env.example`; the API reaches it through `DATABASE_URL` in `apps/api/.env`. Liquibase runs on the developer's machine with its CLI, not in Docker. Its project in `db/` was created with `liquibase init project` ([ADR-0006](adr/0006-liquibase-project-layout.md)): `db/liquibase.properties` holds the connection and defaults with no password, which Liquibase reads from `LIQUIBASE_COMMAND_PASSWORD` in `db/.env`; `db/changelog-root.yaml` includes, in order, the changesets in `db/changelogs/<version>/`. `liquibase update`, run from `db/`, applies them.
+1. While the game is open, a Customer comes to the Café.
+2. The User talks with them. The API builds the prompt with the Customer's Personality, the Menu, the conversation and, later, their Memories.
+3. The LLM answers in validated structured output: what the Customer says and whether they buy.
+4. The code checks the Product and the price, and records the Sale ([ADR-0002](adr/0002-llm-decides-code-executes.md)).
+5. The Customer leaves.
 
-Each piece has its own local `.env`, ignored by git, with a `.env.example` beside it: the root one for Docker Compose, `apps/api/.env` for the API, `apps/web/.env` for the web and `db/.env` for Liquibase. No piece reads another's. In production there is no `.env`: each piece gets its variables from where it runs. The first changeset enables the `vector` extension.
+Memories say "the User", never their name ([ADR-0011](adr/0011-memories-refer-to-the-user-by-role.md)).
 
-### Web structure
+## Web
 
-The web in `apps/web` was created with `npm create vite@latest` (the `react-ts` template) and is managed with npm, on Node 24 LTS (`.nvmrc`). It uses React, React Router for pages, TanStack Query for server data and, until Unity replaces it, Phaser for the City. Its code is organized by feature:
+`apps/web/src` is organized by feature:
 
-```
-apps/web/
-├── package.json          dependencies and the scripts: dev, build, test, lint, format, typecheck
-├── vite.config.ts        the dev proxy to the API and the Vitest settings
-├── eslint.config.js      typescript-eslint's type-aware strict rules and the import rules below
-├── eslint.config.test.ts proves that lint fails on each import rule
-├── .env.example          the template of apps/web/.env: the VITE_COGNITO_* settings
-├── test/                 test setup: jest-dom matchers, the MSW server, the fake Phaser and the fake session
-└── src/
-    ├── main.tsx          the Vite entry: renders App
-    ├── vite-env.d.ts     the types of the VITE_* settings
-    ├── App.tsx           the providers (Cognito's AuthProvider, TanStack Query) and the router: / (Home), /app (the game's pages), /auth/callback and /status
-    ├── api/
-    │   └── schema.d.ts   the API's types, generated from its OpenAPI schema; never edited by hand
-    ├── core/             what exists once
-    │   ├── client.ts     the API client (openapi-fetch, typed by api/schema.d.ts), its token and 401 middleware, and HttpError
-    │   ├── auth.ts       the Cognito settings from .env, the oidc-client-ts settings and the one UserManager
-    │   └── session.ts    getAccessToken and goToLogin, the only code that renews a session or opens the login
-    ├── shared/           reusable pieces with no domain (empty for now)
-    └── features/         one folder per feature, with pages/, components/, hooks/ and api/ as each needs them
-        ├── api-status/
-        │   ├── pages/IndexApiStatus.tsx the API status page, at /status
-        │   └── api/getStatus.ts, hooks/useStatus.ts, components/ApiStatus.tsx
-        ├── auth/
-        │   ├── pages/RequireAuth.tsx     the guard: the layout route of /app
-        │   ├── pages/AppLayout.tsx       the layout of the pages under /app, with "Log out"
-        │   ├── pages/AuthCallbackPage.tsx /auth/callback, where Managed Login returns
-        │   ├── api/getMe.ts              GET /api/me with the access token
-        │   └── hooks/useMe.ts, useSignIn.ts, useSignUp.ts, useSignOut.ts
-        ├── home/
-        │   └── pages/HomePage.tsx       the public Home page, at /: the game's name, and "Log in" and "Sign up" without a session or a link to the Park with one
-        └── park/
-            ├── pages/ParkPage.tsx       the Park page, at /app
-            ├── components/ParkGame.tsx  mounts the Phaser game in a div and destroys it on unmount
-            └── game/                    the Phaser code: the Park scene, with only a background
-```
-
-Rules (ESLint checks the import rules of the first two, and `eslint.config.test.ts` proves it):
-
-- `shared/` and `core/` import nothing from the features; only `App.tsx` imports the features' pages, for the router. A feature uses another only through its components or hooks.
-- React draws the page around the game; Phaser draws only inside the Park's canvas. Only `game/` imports Phaser.
-- The web calls the API only through `client` in `core/client.ts`, and writes no API type by hand: they come from the API's OpenAPI schema ([ADR-0008](adr/0008-openapi-schema-is-the-api-web-contract.md)). After changing the API's models or routes, run `scripts/generate-api-types.sh` from the repo root and commit the new `src/api/schema.d.ts`. It needs no server and no database: `apps/api/scripts/export_openapi.py` prints `app.openapi()`, and `openapi-typescript` turns it into types.
-- The web calls the API with paths under `/api` on the page's own origin, and no page path starts with `/api`, so a page and an API path never share a URL. In development Vite's dev proxy sends everything under `/api` to `http://127.0.0.1:8000`, so there is no CORS.
-- `/app` is a parent route whose element is the guard `RequireAuth`, which draws its children in an `<Outlet />` only with a session and once `GET /api/me` has answered: every page of the game goes under it as a child of `AppLayout`, with the Park as its index. `/`, `/auth/callback` and `/status` stay outside it and need no session.
-- Tests are next to the code they test. The app's tests render it through `App` with React Testing Library, answer the API with MSW, and replace Phaser with the fake in `test/fakePhaser.ts` through `vi.mock` in the setup, because Phaser cannot load or draw in jsdom. They replace `react-oidc-context`'s `AuthProvider` and `useAuth` with the fake in `test/fakeAuth.ts`, and `core/session.ts` with the fake in `test/fakeSession.ts` (a session with an access token by default, and a login that never settles, like a browser leaving the page), the same way, and `vite.config.ts` gives them made-up `VITE_COGNITO_*` values, so no test reaches Cognito. `eslint.config.test.ts` renders nothing: it lints code with the project's own ESLint config, to prove each import rule fails when broken.
-
-### Web login
-
-The web logs the User in with Cognito's Managed Login through `react-oidc-context` and `oidc-client-ts`, with the authorization code flow and PKCE and the scopes `openid email profile`.
-
-- Its settings come from `VITE_COGNITO_AUTHORITY` (the User Pool's issuer), `VITE_COGNITO_CLIENT_ID` (the public app client) and `VITE_COGNITO_DOMAIN` (the Managed Login domain) in `apps/web/.env`, whose template is `apps/web/.env.example` ([ADR-0007](adr/0007-one-env-file-per-app.md)). None is a secret. Vite builds them into the page. `core/auth.ts` reads them, and a missing one stops the app at startup with a message that names it.
-- `core/auth.ts` makes the one `UserManager` of the app, and `App.tsx` wraps everything in `AuthProvider` with it. The session is kept in `localStorage`, so it survives new tabs and browser restarts. Cognito does not publish its logout URL, so `core/auth.ts` gives it to the library as `<VITE_COGNITO_DOMAIN>/logout`.
-- `core/session.ts` is the only code that renews a session or opens the login. `getAccessToken` gives the access token, and first renews with the refresh token one that expired while the game was closed; without a session, or when the renewal fails, it gives null. `goToLogin(returnTo)` opens Managed Login's login page with `returnTo` in the `state` of `signinRedirect`. Its promise does not settle while the browser leaves the page, and rejects if the login cannot start.
-- `core/client.ts` has one middleware. Before each request it puts `Authorization: Bearer <access token>` from `getAccessToken`, so API functions and hooks never handle a token. On a 401 from any endpoint it calls `goToLogin` with the page the User is on (path, query and hash) and waits for it, so the request does not end while the browser leaves.
-- The guard `RequireAuth` is the layout route of `/app`. It asks for the User with `useMe` and draws the page only once `GET /api/me` has answered, so the User exists in the database from their first login. While it waits it shows "Loading…". Without a session the request goes without a token, the API answers 401 and the middleware opens the login. Any other error, or a login that cannot start, shows "The game could not load your account." instead of the page.
-- `useMe` keeps the User in TanStack Query's cache, under the key `["me"]`, for every page that needs it. Logging in or out always leaves the page, so the cache never holds another User. It does not ask again when the User returns to the tab, and it retries a failed call with TanStack Query's default.
-- Managed Login returns to `<origin>/auth/callback`, where `AuthProvider` exchanges the one-time code for tokens. `AuthCallbackPage` then goes, with `replace` so the code does not stay in the browser history, to the page in the `state` if it is an internal path (it starts with `/`, and not with `//` or `/\`), and to `/app` otherwise. A failed login shows its error and a link back to `/`. Without a code (for example, opened from the browser history) it goes to `/app` with a session, and shows an error and the link back to `/` without one.
-- The Home's "Log in" opens Managed Login's login page, which links to its sign-up page. Its "Sign up" opens the sign-up page directly: a second `UserManager`, with the same settings but its authorization endpoint at `<VITE_COGNITO_DOMAIN>/signup`, which takes the same parameters as `/oauth2/authorize`. Its `state` and PKCE verifier go to `localStorage`, the store both share, so `AuthProvider` finishes a sign-up like a login. After either, the User lands on `/app`.
-- "Log out", in `AppLayout`, clears the session and opens Cognito's `/logout` with `client_id` and `logout_uri` `<origin>/`, the names Cognito asks for, so the session also ends in Cognito and the User returns to the Home.
-
-### API structure
-
-The API in `apps/api` is a Python project managed with uv. Its code is organized by feature:
-
-```
-apps/api/
-├── pyproject.toml        dependencies and the ruff, mypy and pytest settings
-├── uv.lock
-├── app/
-│   ├── main.py           creates the FastAPI app and registers each feature's router under `/api`
-│   ├── core/             only what every feature shares
-│   │   ├── config.py     settings with pydantic-settings, from the environment or apps/api/.env
-│   │   ├── database.py   the SQLAlchemy engine, session and the declarative base of every model
-│   │   └── auth.py       checks the Cognito access token
-│   ├── status/           one folder per feature
-│   │   ├── router.py     HTTP: paths, status codes, dependencies
-│   │   ├── service.py    the feature's rules
-│   │   ├── repository.py the feature's queries
-│   │   └── schemas.py    Pydantic request and response models
-│   └── users/            the User: GET /api/me
-│       ├── router.py, service.py, repository.py, schemas.py
-│       ├── models.py     SQLAlchemy models of the feature's tables, when it has any: here User, for `users`
-│       └── names.py      the random name a new User gets
-├── scripts/
-│   └── export_openapi.py prints the OpenAPI schema, for the web's types
-└── tests/                tests mirror the app
-    ├── core/
-    ├── status/
-    └── users/
-```
+- `features/<name>/`: `pages/`, `components/`, `hooks/` and `api/`, as each needs them.
+- `core/`: the API client, the Cognito settings and the session.
+- `shared/`: reusable pieces with no domain.
+- `api/schema.d.ts`: the API's types, generated by `scripts/generate-api-types.sh` and never edited by hand ([ADR-0008](adr/0008-openapi-schema-is-the-api-web-contract.md)).
 
 Rules:
 
-- The flow goes one way only: router → service → repository → database. A router never calls a repository, even when the service only passes the call on.
-- A feature uses another feature only through its service, never through its repository or models.
-- `core/` imports nothing from the features. What several features use goes in `core/`.
-- Models map tables that Liquibase already created, all on the one `Base` in `core/database.py`. Columns the database fills, such as `id` and `created_at`, use a `server_default`.
-- The API never creates or alters the schema: no `create_all()` and no Alembic ([ADR-0005](adr/0005-liquibase-owns-the-database-schema.md)). It reaches the database through `DATABASE_URL`.
-- Every path starts with `/api`: `main.py` registers each router with that prefix, so no path is left for the web's pages.
-- Tests call the API through FastAPI's `TestClient` and swap a feature's repository for a fake through `dependency_overrides`.
+- `core/` and `shared/` import nothing from the features. A feature uses another only through its components or hooks. Only `game/` imports Phaser. ESLint checks all three.
+- The web calls the API only through `core/client.ts`, under `/api`. In development, Vite sends `/api` to `http://127.0.0.1:8000`.
+- Pages that need a session go under `/app`, behind the guard `RequireAuth`. `/`, `/auth/callback` and `/status` are public.
+- Tests sit next to the code and render it through `App`. MSW answers the API, and Phaser and Cognito are replaced by fakes in `test/`.
 
-### Database connection
+## API
 
-`core/database.py` holds one SQLAlchemy engine per process, with psycopg 3 (`psycopg[binary]`, which ships its own libpq). It is synchronous, and so are the routes, services and repositories: FastAPI runs each request in a thread, which is enough for this game and keeps the code simple. The API runs under uvicorn as a long-lived process, locally and in production, with the same settings:
+`apps/api/app` is organized by feature, each with `router.py`, `service.py`, `repository.py`, `schemas.py` and, if it has tables, `models.py`.
 
-- Each process has a connection pool: up to 5 connections stay open and are reused, and up to 5 more open when those are busy. Routes take their session from `SessionDep`, which lets only 10 requests hold one at a time; the rest wait their turn without using a thread, so the ones with a connection can always finish. Each connection is checked before it is used (`pool_pre_ping`), because Neon drops them when it suspends an idle database; a dead one is replaced. Opening a connection gives up after 10 s. The pool is closed when the API stops. On Neon the API uses the pooled endpoint, whose PgBouncer shares Neon's own connections ([ADR-0004](adr/0004-database-on-neon.md)).
-- `DATABASE_URL` is a libpq URL: `postgresql://user:password@host:port/database`. Since SQLAlchemy 2.1, `postgresql://` uses psycopg 3, so Neon's string is used exactly as Neon gives it, and psycopg hands its query to libpq.
-- On Neon the URL must keep `?sslmode=require&channel_binding=require`. `sslmode=require` makes the connection use TLS, and `channel_binding=require` makes the server prove, during SCRAM authentication, that it knows the password and owns the TLS channel, so a server that is not Neon cannot pass. A local Postgres, which has no TLS, uses a plain URL.
-- PgBouncer in transaction mode may run each transaction on a different server connection, so no prepared statement may outlive its transaction: psycopg prepares none (`prepare_threshold=None`).
+- Calls go one way: router → service → repository → database.
+- A feature uses another only through its service. `core/` imports nothing from the features.
+- Every path starts with `/api`.
+- The API never changes the schema; only Liquibase does.
+- Tests use FastAPI's `TestClient` and replace each repository with a fake.
 
-`GET /api/status` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
+## Login
 
-### Access token check
+- The web logs in with Cognito's Managed Login (authorization code flow with PKCE) through `react-oidc-context`. The session is kept in `localStorage`.
+- `core/session.ts` is the only code that renews a session or opens the login. `core/client.ts` adds the access token to every request and opens the login on a 401.
+- The API checks the access token in `core/auth.py`: signature, issuer, expiry, client and that it is an access token. A bad token answers 401; if Cognito's keys cannot be fetched, 503.
+- `GET /api/me` creates the User on their first login, with a random name such as "Sleepy Mango".
 
-The web sends the Cognito access token, not the ID token, as `Authorization: Bearer <token>`. The dependency `get_cognito_sub` in `core/auth.py` checks it with PyJWT and returns its `sub`:
+## Database connection
 
-- The settings `COGNITO_REGION`, `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` are required, so the API does not start without them. The issuer, `https://cognito-idp.<region>.amazonaws.com/<user pool id>`, and the JWKS, `<issuer>/.well-known/jwks.json`, come from them.
-- Checks: an RS256 signature by a key in the User Pool's JWKS (no other algorithm is accepted), the issuer, `exp` with no leeway, the claims `exp`, `iss`, `sub`, `token_use` and `client_id` present, `token_use = access` (an ID token is rejected) and `client_id = COGNITO_CLIENT_ID`, because Cognito access tokens have no `aud`.
-- One `PyJWKClient` per process (`get_jwks_client`) keeps the JWK set in memory. It fetches it again after 5 minutes, and again when a token has an unknown `kid`, so a Cognito key rotation needs no restart.
-- No Bearer token, or a token that fails a check, answers 401 with `WWW-Authenticate: Bearer` and FastAPI's default body, `{"detail": "Not authenticated"}`. An expired token is a 401 too; the web then sends the User to log in again ([Web login](#web-login)). If the JWKS cannot be fetched within 5 seconds, the API logs a warning and answers 503 with FastAPI's default body, not a 401.
+The API is synchronous and uses SQLAlchemy with psycopg 3, in `core/database.py`.
 
-### Infrastructure
+- Each process has a pool: 5 connections stay open and up to 10 exist at once. Routes take their session from `SessionDep`, which makes the other requests wait their turn.
+- Connections are checked before use, because Neon drops them when it suspends an idle database.
+- On Neon, use the pooled URL and keep `?sslmode=require&channel_binding=require`. Neon's PgBouncer runs in transaction mode, so psycopg prepares no statements.
 
-The AWS infrastructure is Terraform code in `infra/` ([ADR-0010](adr/0010-terraform-in-infra-with-state-in-s3.md)), in `us-east-1`, with every resource tagged `Project = tamagumi` through the AWS provider's `default_tags`:
+## Infrastructure
 
-```
-infra/
-├── README.md         how to apply the bootstrap and prod, and where prod's outputs go
-├── bootstrap/        the S3 bucket for the Terraform state: versioned, encrypted, private, prevent_destroy
-├── environments/
-│   └── prod/         the only environment; local development also uses it. Creates the Cognito User Pool
-└── modules/
-    └── cognito/      the User Pool, its public web app client and its Managed Login domain
-```
-
-- The User applies the bootstrap by hand. Its state is a local file the User keeps outside the repo; its path is given at `terraform init`.
-- Each environment keeps its state in the bucket under its own key, locked with `use_lockfile = true`, with no DynamoDB table.
-- Prod creates, through the `cognito` module, a User Pool where a person signs up with email and password (the email is the username, verified with a code), with `deletion_protection` on; a public app client (no secret) for the web, with the authorization code flow, PKCE and the scopes `openid email profile`; and the Managed Login domain `tamagumi` (version 2, default branding). Default password policy and token lifetimes. Its callback and logout URLs are variables, for now only the local web's. Its outputs (User Pool id, client id, issuer, Managed Login domain URL) go into the `COGNITO_*` and `VITE_COGNITO_*` variables, as `infra/README.md` says.
-- Each configuration pins the Terraform and AWS provider versions and commits its `.terraform.lock.hcl`. `.gitignore` keeps every `*.tfstate`, `*.tfstate.*` and `.terraform/` out of git.
-
-## Main flows
-
-### The first login
-
-1. The User logs in with Cognito, and the web calls `GET /api/me` with the access token.
-2. The API checks the token and takes its `sub` ([Access token check](#access-token-check)).
-3. The API looks up the User by `cognito_sub`. If there is none, it inserts one with a random name, an English adjective and noun such as "Sleepy Mango" from the lists in `users/names.py`, with `ON CONFLICT (cognito_sub) DO NOTHING`, and looks it up again, so when two first calls race both answer the User that was inserted first.
-4. The API answers 200 with `{"id": "<uuid>", "name": "<name>"}`. Later calls answer the same User; an existing name never changes. Without a valid token it answers 401.
-
-### A Resident is created
-
-1. The User picks a name, a Personality (from the catalogue or at random) and a look.
-2. The game sends them to the API.
-3. The API refuses if the User already has the maximum number of Residents, living or not yet buried.
-4. The API picks a random Quirk and saves the Resident with full Needs and Health.
-5. The Resident appears in the City.
-
-### A Turn
-
-1. While the game is open and not paused, a timer in the game asks the API for a Turn every few minutes ([ADR-0001](adr/0001-world-runs-only-while-user-is-present.md)).
-2. The API refuses if the last Turn was less than one Turn interval ago, so two open tabs do not double the pace.
-3. The API lowers each living Resident's Needs.
-4. A Resident whose Needs are neglected dies. Every living Resident in the City gets a Memory of it.
-5. The game redraws the City.
-
-Later, in each Turn each Resident will also choose an Action through the LLM.
-
-### The User chats with a Resident
-
-1. The User opens a chat with a Resident. The world pauses.
-2. The game sends the message to the API.
-3. The API builds the prompt: the Resident's Personality and Quirk, the User's current name, their recent conversation and the Resident's Memories. Memories say "the User", never the name ([ADR-0011](adr/0011-memories-refer-to-the-user-by-role.md)).
-4. The LLM answers with validated structured output: what the Resident says and how their Affinity for the User changes, within a small fixed range ([ADR-0002](adr/0002-llm-decides-code-executes.md)).
-5. The API applies the Affinity change and saves the exchange as the Resident's Memory. Only that Resident knows what was said.
-6. The game shows the answer. Closing the chat resumes the world.
-
-### The User attends to a Resident's Needs
-
-1. The User feeds, cleans or entertains a Resident from outside the City.
-2. The API raises that Need and the Resident's Affinity for the User by fixed rules, with no LLM.
-3. The API saves it as a Memory of that Resident.
-
-### Death, Burial and Release
-
-1. A dead Resident's body stays in the City and keeps their place until the User buries them.
-2. On Burial or Release, the Resident leaves the City for good and frees their place.
-3. Every living Resident sees it and gets a Memory of it.
-
-## Technologies
-
-| Part | Technology | Why | ADR |
-|---|---|---|---|
-| Frontend | React + Unity, exported to the web (Phaser until Unity replaces it) | A 2D world in the browser, with Unity's editor and ready-made features | |
-| Backend | Python + FastAPI + Pydantic | Most AI engineering material is in Python; Pydantic validates structured output | [0003](adr/0003-python-fastapi-backend.md) |
-| Database | Postgres + pgvector on Neon | Free, and one database holds both the game and the Memory embeddings | [0004](adr/0004-database-on-neon.md) |
-| Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
-| Login | AWS Cognito | Ready-made login on AWS | |
-| LLM | OpenAI `gpt-6-luna`, called directly with the `openai` SDK and the Responses API | Cheap, Structured Outputs force the answer's format, and the model is a setting | [0009](adr/0009-call-openai-directly-without-a-gateway.md) |
-| Hosting | AWS | The API runs as a long-lived uvicorn process; which AWS services host it and the web is still to be chosen | |
-| Infrastructure | Terraform, with its state in S3 | Infrastructure as code; one bootstrap creates the state bucket, locked with `use_lockfile` | [0010](adr/0010-terraform-in-infra-with-state-in-s3.md) |
+`infra/` has the bucket for the Terraform state (`bootstrap/`) and the Cognito User Pool (`environments/prod/`, through `modules/cognito/`). Local development uses that same User Pool. The user applies it by hand, as [infra/README.md](../infra/README.md) explains. The web and the API are not hosted yet.

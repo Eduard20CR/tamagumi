@@ -30,7 +30,7 @@ Goal: <one line>
 3. #64 <title>
 ```
 
-- The Order lists stories, technical items, spikes and bugs, in the order to start them. Their tasks are their sub-issues, made when the user refines them.
+- The Order lists stories, technical items, spikes and bugs, in the order to start them. A big one is split into tasks, its sub-issues, when the user refines it.
 - The real blockers are GitHub's "blocked by" links. "(blocked by #n)" in the Order is only for reading.
 
 ## 1. Find the tasks
@@ -38,7 +38,7 @@ Goal: <one line>
 The user gives you one of these. If it is not clear which, ask.
 
 - **A milestone** (a `/milestone/<number>` link, or "milestone 3"): `gh api repos/{owner}/{repo}/milestones/<number> --jq '.title, .description'`. Go through each `#<n>` in its Order, in that order, as an issue (next point). Skip spikes: they are the user's research. If a story or technical item is not refined yet, build the rest and name it in the summary.
-- **An issue** (an `/issues/<n>` link, or "#42"): if it has sub-issues (`gh api repos/{owner}/{repo}/issues/<n>/sub_issues --jq '.[] | "\(.number) \(.state)"'`), the tasks are its open sub-issues, in order. If not, the task is the issue itself. A story or technical item with no sub-issues is not refined yet: tell the user to refine it first.
+- **An issue** (an `/issues/<n>` link, or "#42"): if it has sub-issues (`gh api repos/{owner}/{repo}/issues/<n>/sub_issues --jq '.[] | "\(.number) \(.state)"'`), the tasks are its open sub-issues, in order. If not, the task is the issue itself. A story or technical item with no sub-issues and no acceptance criteria is not refined yet: tell the user to refine it first.
 - **A pull request** (a `/pull/<n>` link, or "PR 15"): it gets a fix job.
 - **Anything else**: build nothing. Say that `/master` takes only a milestone, an issue or a pull request to fix.
 
