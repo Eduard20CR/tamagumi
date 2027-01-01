@@ -20,7 +20,7 @@ flowchart LR
 | Web | React. Phaser draws the Café; the chat and the Menu are React | [0013](adr/0013-a-cafe-with-customers-instead-of-a-city.md) |
 | API | Python + FastAPI + Pydantic | [0003](adr/0003-python-fastapi-backend.md) |
 | Database | Postgres + pgvector: Docker locally, Neon in the cloud | [0004](adr/0004-database-on-neon.md) |
-| Schema changes | Liquibase, in `db/` | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
+| Schema changes | Liquibase, in `db/` | [0005](adr/0005-liquibase-owns-the-database-schema.md) |
 | LLM | OpenAI `gpt-6-luna` with the `openai` SDK and the Responses API | [0009](adr/0009-call-openai-directly-without-a-gateway.md) |
 | Login | AWS Cognito | |
 | Infrastructure | Terraform, in `infra/` | [0010](adr/0010-terraform-in-infra-with-state-in-s3.md) |

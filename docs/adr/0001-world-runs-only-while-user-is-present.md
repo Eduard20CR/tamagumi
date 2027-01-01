@@ -1,6 +1,6 @@
 # The world runs only while the User is present
 
-Unlike a classic virtual pet, no time passes in a User's world while the game is closed or paused: Needs do not drop, no Turns happen, and nothing is worked out on return. Turns are started by a timer in the browser, which asks the backend to run each one; the backend refuses a Turn that comes sooner than the Turn interval, so two open tabs do not double the pace. We chose this because the project exists to learn AI engineering, not to run a simulation: it needs no queues, no cron and no catch-up logic, and keeps LLM costs tied to time actually played.
+Nothing happens in a User's Café while the game is closed or paused: no Customers come, and nothing is worked out on return. We chose this because the project exists to learn AI engineering, not to run a simulation: it needs no queues, no cron and no catch-up logic, and keeps LLM costs tied to time actually played.
 
 ## Considered Options
 
