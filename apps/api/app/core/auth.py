@@ -17,8 +17,8 @@ bearer = HTTPBearer(auto_error=False)
 def get_jwks_client() -> jwt.PyJWKClient:
     # One client per process. PyJWT keeps the JWK set in memory, fetches it again
     # after 5 minutes, and again when a token has an unknown kid. The fetch gives up
-    # after 5 s, not PyJWT's 30 s, so a hung Cognito does not hold a Lambda request
-    # until the gateway gives up.
+    # after 5 s, not PyJWT's 30 s, so a hung Cognito does not hold a request
+    # for long.
     return jwt.PyJWKClient(get_settings().cognito_jwks_url, timeout=5)
 
 

@@ -4,7 +4,6 @@ from typing import Any
 
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
-from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
@@ -23,9 +22,17 @@ def get_engine() -> Engine:
         # server connection, so psycopg must not prepare statements.
         "prepare_threshold": None,
     }
-    # NullPool: each request opens its own connection and closes it. Neon's pooler does
-    # the pooling, and a frozen Lambda container never holds a stale connection.
-    return create_engine(get_settings().database_url, poolclass=NullPool, connect_args=connect_args)
+    return create_engine(
+        get_settings().database_url,
+        # Per process: 5 connections stay open, and 5 more open when those are busy.
+        pool_size=5,
+        max_overflow=5,
+        # Seconds a request waits for a free connection.
+        pool_timeout=10,
+        # Check a connection before using it: Neon drops them when it suspends the database.
+        pool_pre_ping=True,
+        connect_args=connect_args,
+    )
 
 
 @lru_cache
