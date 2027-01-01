@@ -2,10 +2,9 @@ import random
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 
 from app.core.auth import get_cognito_sub
-from app.core.database import get_session
+from app.core.database import SessionDep
 from app.users.repository import UserRepository
 from app.users.schemas import UserResponse
 from app.users.service import UserService
@@ -13,7 +12,7 @@ from app.users.service import UserService
 router = APIRouter()
 
 
-def get_user_repository(session: Annotated[Session, Depends(get_session)]) -> UserRepository:
+def get_user_repository(session: SessionDep) -> UserRepository:
     return UserRepository(session)
 
 
