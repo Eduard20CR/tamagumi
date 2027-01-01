@@ -42,15 +42,16 @@ Not in scope for now: queues, Redis, cron, Users meeting each other. Maybe later
 
 You need Docker and the [Liquibase CLI](https://docs.liquibase.com/start/install/home.html). Only Postgres runs in Docker; Liquibase, the API and the web run on your machine.
 
-1. Copy the templates and set your own password in each. Every piece has its own `.env`, and no piece reads another's:
+1. Copy the templates and set your own values in each. Every piece has its own `.env`, and no piece reads another's:
 
    ```sh
    cp .env.example .env                    # Docker Compose: POSTGRES_*
    cp db/.env.example db/.env              # Liquibase: LIQUIBASE_COMMAND_PASSWORD
-   cp apps/api/.env.example apps/api/.env  # the API: DATABASE_URL
+   cp apps/api/.env.example apps/api/.env  # the API: DATABASE_URL and COGNITO_*
+   cp apps/web/.env.example apps/web/.env  # the web: VITE_COGNITO_*
    ```
 
-   Each `.env.example` explains its variables. The same password goes in the three files. Every `.env` is ignored by git.
+   Each `.env.example` explains its variables. The same database password goes in the first three files. The Cognito values come from `terraform output` ([infra/README.md](infra/README.md#where-each-output-goes)). Every `.env` is ignored by git.
 
 2. Start Postgres with pgvector. Its data is kept in the `db-data` volume:
 
@@ -80,7 +81,8 @@ db/
 ├── changelog-root.yaml       master changelog, includes the changesets in order
 └── changelogs/
     └── v1.0.0/
-        └── 001-enable-pgvector.yaml
+        ├── 001-enable-pgvector.yaml
+        └── 002-create-users.yaml
 ```
 
 Every schema change is a new changeset in `db/changelogs/<version>/NNN-<name>.yaml`, added at the end of `db/changelog-root.yaml` with its own `include` ([ADR-0005](docs/adr/0005-liquibase-owns-the-database-schema.md)).
@@ -89,7 +91,7 @@ To stop the database, run `docker compose down`. Add `-v` to also delete its dat
 
 ### The API
 
-You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads one setting, `DATABASE_URL`, from the environment or from `apps/api/.env` (see `apps/api/.env.example`). Locally it is `postgresql://user:password@localhost:port/database`, with no `?query` part.
+You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads its settings, `DATABASE_URL` and the three `COGNITO_*`, from the environment or from `apps/api/.env` (see `apps/api/.env.example`), and does not start without them. Locally, `DATABASE_URL` is `postgresql://user:password@localhost:port/database`, with no `?query` part.
 
 On Neon, paste the pooled URL as Neon gives it, with `?sslmode=require&channel_binding=require`: `postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<db>?sslmode=require&channel_binding=require`.
 
@@ -116,7 +118,7 @@ On Neon, paste the pooled URL as Neon gives it, with `?sslmode=require&channel_b
 
 ### The web
 
-You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` in `apps/web`) and npm. The web has no settings of its own yet: in development, Vite's dev server sends every path under `/api` to the API at `http://127.0.0.1:8000`, so the browser calls its own origin and there is no CORS.
+You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` in `apps/web`) and npm. The web reads the three `VITE_COGNITO_*` settings from `apps/web/.env` (see `apps/web/.env.example`), and does not start without them. In development, Vite's dev server sends every path under `/api` to the API at `http://127.0.0.1:8000`, so the browser calls its own origin and there is no CORS.
 
 1. Install the dependencies:
 
@@ -131,7 +133,7 @@ You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` 
    npm run dev
    ```
 
-3. Open http://localhost:5173. The Park page shows the empty Park. The API status page, http://localhost:5173/status, shows "API ok · pgvector <version>", or "API error" with the reason when the API or its database does not answer.
+3. Open http://localhost:5173. The Home page lets you log in or sign up, and then http://localhost:5173/app shows the empty City, which the web still calls the Park. The API status page, http://localhost:5173/status, shows "API ok · pgvector <version>", or "API error" with the reason when the API or its database does not answer.
 
 ### The game
 
@@ -186,7 +188,7 @@ The **Check OpenAPI contract** workflow (`.github/workflows/openapi-contract.yml
 
 ## How it is deployed
 
-Not set up yet. The app will run on AWS, with its database on Neon. Its AWS infrastructure is Terraform code in `infra/`; [infra/README.md](infra/README.md) explains how to apply the bootstrap that creates the bucket for the Terraform state.
+Not set up yet. The app will run on AWS, with its database on Neon. Its AWS infrastructure is Terraform code in `infra/`, for now the bucket for the Terraform state and the Cognito User Pool; [infra/README.md](infra/README.md) explains how to apply it.
 
 ## Documentation
 

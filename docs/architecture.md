@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User watches over a City of up to 6 Residents 
 
 The first version: the User logs in, creates Residents, sees them in the City, chats with them, and attends to their Needs. Turns only lower Needs, and a Resident can die from neglected Needs. After that: Residents choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-So far the local database, the API skeleton with its status check, its access token check and `GET /api/me`, which creates the User on first login, the web skeleton with a Home page, log in, sign up and log out with Cognito's Managed Login, an empty Park at `/app` that needs a session and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape.
+So far the local database, the API skeleton with its status check, its access token check and `GET /api/me`, which creates the User on first login, the web skeleton with a Home page, log in, sign up and log out with Cognito's Managed Login, an empty Park at `/app` that needs a session and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape. Where the flows say "the game", they mean the Unity game.
 
 The web's code was written when the City was called the Park: until it is renamed, `features/park/`, its files and its texts still say Park, and this page names them as they are.
 
@@ -68,7 +68,7 @@ The LLM API key lives only in the API. The browser never talks to the LLM. The A
 
 Locally, `docker-compose.yml` runs only Postgres with pgvector (the `pgvector/pgvector` image), bound to `127.0.0.1`, with its data in a volume. Its user, password and name come from the root `.env`, whose template is `.env.example`; the API reaches it through `DATABASE_URL` in `apps/api/.env`. Liquibase runs on the developer's machine with its CLI, not in Docker. Its project in `db/` was created with `liquibase init project` ([ADR-0006](adr/0006-liquibase-project-layout.md)): `db/liquibase.properties` holds the connection and defaults with no password, which Liquibase reads from `LIQUIBASE_COMMAND_PASSWORD` in `db/.env`; `db/changelog-root.yaml` includes, in order, the changesets in `db/changelogs/<version>/`. `liquibase update`, run from `db/`, applies them.
 
-Each piece has its own local `.env`, ignored by git, with a `.env.example` beside it: the root one for Docker Compose, `apps/api/.env` for the API and `db/.env` for Liquibase. No piece reads another's. In production there is no `.env`: each piece gets its variables from where it runs. The first changeset enables the `vector` extension.
+Each piece has its own local `.env`, ignored by git, with a `.env.example` beside it: the root one for Docker Compose, `apps/api/.env` for the API, `apps/web/.env` for the web and `db/.env` for Liquibase. No piece reads another's. In production there is no `.env`: each piece gets its variables from where it runs. The first changeset enables the `vector` extension.
 
 ### Web structure
 
@@ -226,29 +226,29 @@ infra/
 ### A Resident is created
 
 1. The User picks a name, a Personality (from the catalogue or at random) and a look.
-2. The web sends them to the API.
+2. The game sends them to the API.
 3. The API refuses if the User already has the maximum number of Residents, living or not yet buried.
 4. The API picks a random Quirk and saves the Resident with full Needs and Health.
 5. The Resident appears in the City.
 
 ### A Turn
 
-1. While the game is open and not paused, a timer in the web asks the API for a Turn every few minutes ([ADR-0001](adr/0001-world-runs-only-while-user-is-present.md)).
+1. While the game is open and not paused, a timer in the game asks the API for a Turn every few minutes ([ADR-0001](adr/0001-world-runs-only-while-user-is-present.md)).
 2. The API refuses if the last Turn was less than one Turn interval ago, so two open tabs do not double the pace.
 3. The API lowers each living Resident's Needs.
 4. A Resident whose Needs are neglected dies. Every living Resident in the City gets a Memory of it.
-5. The web redraws the City.
+5. The game redraws the City.
 
 Later, in each Turn each Resident will also choose an Action through the LLM.
 
 ### The User chats with a Resident
 
 1. The User opens a chat with a Resident. The world pauses.
-2. The web sends the message to the API.
+2. The game sends the message to the API.
 3. The API builds the prompt: the Resident's Personality and Quirk, the User's current name, their recent conversation and the Resident's Memories. Memories say "the User", never the name ([ADR-0011](adr/0011-memories-refer-to-the-user-by-role.md)).
 4. The LLM answers with validated structured output: what the Resident says and how their Affinity for the User changes, within a small fixed range ([ADR-0002](adr/0002-llm-decides-code-executes.md)).
 5. The API applies the Affinity change and saves the exchange as the Resident's Memory. Only that Resident knows what was said.
-6. The web shows the answer. Closing the chat resumes the world.
+6. The game shows the answer. Closing the chat resumes the world.
 
 ### The User attends to a Resident's Needs
 
