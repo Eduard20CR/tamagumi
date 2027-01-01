@@ -10,7 +10,7 @@ So far the local database, the API skeleton with its status check, its access to
 
 The web's code was written when the City was called the Park: until it is renamed, `features/park/`, its files and its texts still say Park, and this page names them as they are.
 
-Unity, exported to the web, will draw the City inside the React page and replace Phaser ([ADR-0013](adr/0013-unity-draws-the-city-exported-to-the-web.md)). There is no Unity project yet: until there is, the web still has the empty Phaser scene, and [Web structure](#web-structure) describes it as it is.
+Unity, exported to the web, will draw the City inside the React page and replace Phaser. React keeps the login, the pages, the chats and every call to the API. There is no Unity project yet: until there is, the web still has the empty Phaser scene, and [Web structure](#web-structure) describes it as it is.
 
 ## How the repo is organized
 
@@ -265,7 +265,7 @@ Later, in each Turn each Resident will also choose an Action through the LLM.
 
 | Part | Technology | Why | ADR |
 |---|---|---|---|
-| Frontend | React + Unity, exported to the web (Phaser until Unity replaces it) | A 2D world in the browser, with Unity's editor and ready-made features | [0013](adr/0013-unity-draws-the-city-exported-to-the-web.md) |
+| Frontend | React + Unity, exported to the web (Phaser until Unity replaces it) | A 2D world in the browser, with Unity's editor and ready-made features | |
 | Backend | Python + FastAPI + Pydantic | Most AI engineering material is in Python; Pydantic validates structured output | [0003](adr/0003-python-fastapi-backend.md) |
 | Database | Postgres + pgvector on Neon | Free, and one database holds both the game and the Memory embeddings | [0004](adr/0004-database-on-neon.md) |
 | Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
